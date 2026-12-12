@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EDGEGUARD AI — Intelligent Machines. Smarter Maintenance.</title>
+<meta name="description" content="Edge AI-based predictive maintenance for industrial DC motors: 3D motor explorer, sensor monitoring and rule-based alerts.">
+<meta name="theme-color" content="#080B12">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to dashboard</a>
+<header class="nav">
+  <a class="brand" href="#hero"><img src="assets/favicon.svg" alt="" width="26" height="26">EDGEGUARD&nbsp;AI</a>
+  <nav aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#live">Live</a><a href="#faults">Fault Detection</a><a href="#components">Components</a><a href="#analytics">Analytics</a><a href="#architecture">Architecture</a>
+  </nav>
+  <span class="chip src" data-source role="status">CONNECTING</span>
+</header>
+
+<main>
+<!-- 1 · HERO ------------------------------------------------------------ -->
+<section id="hero" class="hero" aria-label="3D industrial factory with rotating DC motor">
+  <div id="heroSlot" class="slot" data-stage="hero">
+    <div id="viewport" data-home="hero">
+      <canvas id="gl" aria-label="Interactive 3D model of an industrial DC motor in a factory"></canvas>
+      <svg id="leaders" aria-hidden="true"></svg>
+      <div id="tags" aria-hidden="true"></div>
+      <div id="loading" role="status">Loading 3D factory…</div>
+      <div class="zoom" role="group" aria-label="Camera controls">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="zreset" aria-label="Reset camera">⟲</button>
+        <span>DRAG TO ORBIT · CTRL + SCROLL OR PINCH TO ZOOM</span>
+      </div>
+      <div id="spinNote"></div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="head" id="heroHead">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4l17 6v12c0 11-7 18-17 22C14 40 7 33 7 22V10z"/><rect x="15" y="18" width="16" height="13" rx="2"/><path d="M31 24.500h5M15 21h-3v7h3M19 18v-3h8v3M20 22v5M24 22v5M28 22v5"/></svg></div>
+      <div>
+        <div class="kicker">INDUSTRIAL MACHINE MONITORING / PREDICTIVE MAINTENANCE</div>
+        <h1>EDGEGUARD AI<em>/</em></h1>
+        <div class="tagline">Intelligent Machines. Smarter Maintenance.</div>
+      </div>
+    </div>
+    <div class="load">
+      <div class="row"><span>MOTOR LOAD</span><b id="loadv">--</b></div>
+      <div id="loadbar" class="cells"></div>
+      <div class="row m"><span>IDLE</span><span id="loadSrc"></span><span>OVERLOAD</span></div>
+      <div id="plus" class="plus" aria-hidden="true"></div>
+    </div>
+    <dl class="meta">
+      <div><dt>UNIT ID</dt><dd>EG-M01</dd></div>
+      <div><dt>SESSION</dt><dd id="rt">00:00:00</dd></div>
+      <div><dt>DATA STATUS</dt><dd><span id="stDot" class="dot"></span><span id="stText">--</span></dd></div>
+    </dl>
+
+    <div class="col col-l" id="colL">
+      <section class="card c-current"><div class="ct"><span>MOTOR CURRENT</span><small>01</small></div>
+        <em class="chip src" data-source></em>
+        <div class="jr"><div class="big"><span id="hCur">--</span><small>A</small></div><div class="big sm"><span id="hLoad">--</span><small>LOAD</small></div></div>
+        <canvas id="hChart" role="img" aria-label="Motor current over the last minute"></canvas>
+        <div class="foot"><span>ACS712 · 20 A</span><em id="sCur" class="chip none">--</em></div></section>
+      <section class="card c-temp"><div class="ct"><span>MOTOR TEMPERATURE</span><small>02</small></div>
+        <em class="chip src" data-source></em>
+        <div class="jr mid"><div class="big"><span id="hTemp">--</span><small>°C</small></div><div id="tempbar" class="cells"></div></div>
+        <div class="foot"><span>LM35 · LIMITS <b id="hTempLim"></b></span><em id="sTemp" class="chip none">--</em></div></section>
+      <section class="card c-vib"><div class="ct"><span>VIBRATION</span><small>03</small></div>
+        <em class="chip src" data-source></em>
+        <div class="foot"><span>ADXL345 · PER AXIS</span><em id="sVib" class="chip none">--</em></div>
+        <div id="axes"></div>
+        <div class="foot"><span>SW-420 SWITCH</span><b id="hSw">--</b></div></section>
+    </div>
+
+    <div class="col col-r" id="colR">
+      <section class="card c-rpm"><div class="ct"><span>ROTATION</span><em class="chip src" data-source></em><small>04</small></div>
+        <div class="dep">
+          <svg id="dial" viewBox="-50 -50 100 100" aria-hidden="true">
+            <path class="arcbg" d="M-36.37 21A42 42 0 1 1 36.37 21" pathLength="100"/>
+            <path id="dialArc" class="arc" d="M-36.37 21A42 42 0 1 1 36.37 21" pathLength="100"/>
+            <g id="needle"><path d="M0 -34L2.500 0L-2.500 0Z"/></g><circle r="4"/>
+          </svg>
+          <dl><dt>SPEED</dt><dd><span id="hRpm">--</span> RPM</dd><dt>SHAFT</dt><dd id="hHz">--</dd><dt>SENSOR</dt><dd>A3144</dd><dt>RULE</dt><dd><em id="sRpm" class="chip none">--</em></dd></dl>
+        </div></section>
+      <section class="card c-asm"><div class="ct"><span>MOTOR COMPONENTS</span><small>05</small></div><div class="btns" id="asm"></div></section>
+      <section class="card c-dis"><div class="ct"><span>DISPLAY</span><small>06</small></div><div class="btns" id="dis"></div></section>
+      <section class="card c-sub"><div class="ct"><span>3D ASSEMBLY STATE</span><small>07</small></div><div id="subs"></div></section>
+    </div>
+
+    <div class="mode"><div class="t">3D TOUR MODE</div><div class="m" id="mm">SPIN-UP</div><div class="t" id="ms"></div><div class="t iso" id="iso"></div></div>
+
+    <section class="card logcard" id="logcard"><div class="ct"><span>INSPECTION LOG</span><small>08</small></div>
+      <div class="lg"><button type="button" id="play" aria-label="Pause tour"><svg viewBox="0 0 12 12" aria-hidden="true"><path id="pi" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+        <div><div class="lgh"><span>SPIN-UP</span><span id="msg"></span><span>SENSORS</span></div>
+          <div id="rail" role="slider" tabindex="0" aria-label="Tour timeline" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><div class="b"></div><div id="fill"></div><div id="knob"></div></div>
+          <div class="sm"><span id="tc">00:00 / 00:25</span><span id="steps"></span></div></div></div></section>
+  </div>
+</section>
+
+<!-- 2 · SYSTEM OVERVIEW ------------------------------------------------- -->
+<section id="overview" class="sec">
+  <div class="sh"><span class="num">02</span><div><h2>System Overview</h2><p>Machine status and monitoring summary for motor EG-M01.</p></div><em class="chip src" data-source></em></div>
+  <div class="banner"><em class="chip src" data-source></em><span id="bannerText"></span></div>
+  <div class="grid ov">
+    <article class="panel status">
+      <h3>Machine status · rule evaluation</h3>
+      <p id="machineState" class="state-big none">WAITING FOR SENSOR DATA</p>
+      <p id="machineNote" class="muted"></p>
+      <dl class="kv">
+        <div><dt>Active alerts</dt><dd id="ovAlerts">--</dd></div>
+        <div><dt>Last reading</dt><dd id="ovLast">--</dd></div>
+        <div><dt>Data source</dt><dd id="ovMode">--</dd></div>
+        <div><dt>AI model</dt><dd><a href="#faults">See fault detection</a></dd></div>
+      </dl>
+    </article>
+    <article class="panel">
+      <h3>Monitoring summary</h3>
+      <ul class="summary">
+        <li><span>Temperature</span><b><i id="sum_temperature_c">--</i> °C</b><em class="chip none" id="sumState_temperature_c"></em></li>
+        <li><span>Current</span><b><i id="sum_current_a">--</i> A</b><em class="chip none" id="sumState_current_a"></em></li>
+        <li><span>Vibration</span><b><i id="sum_vibration_rms_g">--</i> g</b><em class="chip none" id="sumState_vibration_rms_g"></em></li>
+        <li><span>Speed</span><b><i id="sum_rpm">--</i> RPM</b><em class="chip none" id="sumState_rpm"></em></li>
+      </ul>
+    </article>
+    <article class="panel">
+      <h3>Sensor node</h3>
+      <ul id="nodeList" class="nodes"></ul>
+      <p class="muted small">Output devices: 16×2 I2C LCD, buzzer and LEDs. Their physical state is not reported to this dashboard.</p>
+    </article>
+  </div>
+</section>
+
+<!-- 3 · LIVE MONITORING ------------------------------------------------- -->
+<section id="live" class="sec">
+  <div class="sh"><span class="num">03</span><div><h2>Live Monitoring</h2><p>Temperature, current, vibration and shaft speed.</p></div><em class="chip src" data-source></em></div>
+  <div class="panel source">
+    <div class="seg" role="group" aria-label="Data source"><button type="button" id="modeDemo">Demo data</button><button type="button" id="modeLive">Live backend</button></div>
+    <label id="scenarioWrap">Demo scenario <select id="scenario"></select></label>
+    <form id="sourceForm" hidden><label for="apiUrl">FastAPI base URL</label><input id="apiUrl" type="url" placeholder="http://localhost:8000" spellcheck="false" autocomplete="off"><button type="submit">Connect</button></form>
+  </div>
+  <div id="tiles" class="grid four"></div>
+</section>
+
+<!-- 4 · AI FAULT DETECTION ---------------------------------------------- -->
+<section id="faults" class="sec">
+  <div class="sh"><span class="num">04</span><div><h2>AI Fault Detection</h2><p>Abnormal-condition alerts, with threshold rules and model output kept separate.</p></div><em class="chip src" data-source></em></div>
+  <div class="grid two">
+    <article class="panel">
+      <div class="ph"><h3>Rule-based alerts</h3><em class="chip rule">THRESHOLDS · NOT AI</em></div>
+      <div id="activeAlerts" aria-live="polite"></div>
+      <ul id="ruleList" class="rules"></ul>
+      <p class="muted small">Limits are examples. Calibrate them in <code>js/config.js</code> against your motor. A rule changes state after 3 consecutive samples.</p>
+    </article>
+    <div class="stack">
+      <article class="panel model">
+        <div class="ph"><h3>Edge AI model prediction</h3><em id="modelState" class="chip none">NOT CONNECTED</em></div>
+        <p id="mLabel" class="mlabel">No model prediction available</p>
+        <p id="mNote" class="muted"></p>
+        <dl class="kv"><div><dt>Model</dt><dd id="mModel">--</dd></div><div><dt>Confidence</dt><dd id="mConf">--</dd></div><div><dt>Generated</dt><dd id="mTime">--</dd></div></dl>
+        <p class="note">EDGEGUARD AI does not estimate remaining machine life.</p>
+      </article>
+      <article class="panel">
+        <h3>Alert log</h3>
+        <div class="scroll"><table><thead><tr><th>Time</th><th>Rule</th><th>State</th><th>Detail</th></tr></thead><tbody id="alertLog"></tbody></table></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · MOTOR COMPONENTS ------------------------------------------------ -->
+<section id="components" class="sec">
+  <div class="sh"><span class="num">05</span><div><h2>Motor Components</h2><p>Interactive 3D exploded view of the DC motor.</p></div></div>
+  <div class="explorer">
+    <div class="panel side">
+      <h3>Select a part</h3>
+      <div id="compButtons" class="btns col-btns"></div>
+      <label class="range" for="explode"><span>Exploded view</span><b id="explodeOut">0%</b></label>
+      <input id="explode" type="range" min="0" max="100" value="0">
+      <button type="button" id="explodeBtn" class="primary">Explode</button>
+      <div class="btns"><button type="button" id="xLabels">Labels</button><button type="button" id="xRotate">Auto-rotate</button><button type="button" id="xSpin">Shaft spin</button><button type="button" id="xAir">Airflow</button></div>
+    </div>
+    <div id="exploreSlot" class="slot panel" data-stage="explore"></div>
+    <div class="panel info" aria-live="polite">
+      <h3 id="compName"></h3>
+      <p id="compText"></p>
+      <h4>Monitoring relevance</h4>
+      <p id="compWatch" class="muted"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · ANALYTICS ------------------------------------------------------- -->
+<section id="analytics" class="sec">
+  <div class="sh"><span class="num">06</span><div><h2>Analytics</h2><p>Sensor trends and machine performance for this session.</p></div><em class="chip src" data-source></em></div>
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Time window"><button type="button" data-span="60">1 min</button><button type="button" data-span="120">2 min</button><button type="button" data-span="600">10 min</button></div>
+    <button type="button" id="tableBtn" class="ghost">Show table</button>
+    <button type="button" id="csvBtn" class="ghost">Export CSV</button>
+    <span class="muted small">Dashed lines mark rule limits. Grey gaps mean no data.</span>
+  </div>
+  <div id="charts" class="grid two"></div>
+  <article class="panel">
+    <h3>Performance summary</h3>
+    <div class="scroll"><table><thead><tr><th>Metric</th><th>Min</th><th>Average</th><th>Max</th><th>Samples within limits</th><th>Samples</th></tr></thead><tbody id="perfBody"></tbody></table></div>
+    <p id="perfNote" class="muted small"></p>
+  </article>
+  <article class="panel" id="tableWrap" hidden>
+    <h3>Latest 20 samples</h3>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>Source</th><th>Temp °C</th><th>Current A</th><th>Vibration g</th><th>RPM</th></tr></thead><tbody id="sampleBody"></tbody></table></div>
+  </article>
+</section>
+
+<!-- 7 · SYSTEM ARCHITECTURE --------------------------------------------- -->
+<section id="architecture" class="sec">
+  <div class="sh"><span class="num">07</span><div><h2>System Architecture</h2><p>Sensors → ESP32 → Edge AI → backend → dashboard.</p></div></div>
+  <ol class="flow">
+    <li><span class="tagk">SENSE</span><h3>Sensors</h3><p>ADXL345 accelerometer<br>SW-420 vibration switch<br>LM35 temperature<br>ACS712 20 A current<br>A3144 Hall effect</p><em class="chip rule">HARDWARE</em></li>
+    <li><span class="tagk">ACQUIRE</span><h3>ESP32 DevKit V1</h3><p>Samples the sensors, computes vibration RMS and RPM, drives the 16×2 I2C LCD, buzzer and LEDs, and sends readings over Wi-Fi.</p><em class="chip rule">FIRMWARE · NOT IN THIS SITE</em></li>
+    <li><span class="tagk">INFER</span><h3>Edge AI</h3><p>A trained model classifies motor condition near the machine and reports its label, confidence and version.</p><em class="chip none">INTEGRATION POINT · NO MODEL</em></li>
+    <li><span class="tagk">SERVE</span><h3>FastAPI backend</h3><p>Receives readings, stores history and exposes the two read endpoints this dashboard polls.</p><em class="chip none">INTEGRATION POINT</em></li>
+    <li><span class="tagk">VIEW</span><h3>Web dashboard</h3><p>Shows readings, trends, rule alerts and any prediction the backend reports. Labels demo, waiting and offline states.</p><em class="chip live">THIS WEBSITE</em></li>
+  </ol>
+  <div class="grid two">
+    <article class="panel">
+      <h3>Suggested wiring — verify against your build</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Device</th><th>ESP32 pin</th><th>Supply</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>ADXL345</td><td>SDA 21 · SCL 22</td><td>3.3 V</td><td>I2C, address 0x53 with SDO low</td></tr>
+          <tr><td>16×2 I2C LCD</td><td>SDA 21 · SCL 22</td><td>5 V</td><td>Often 0x27. Level-shift if its pull-ups go to 5 V</td></tr>
+          <tr><td>SW-420</td><td>GPIO 27</td><td>3.3 V</td><td>Digital output</td></tr>
+          <tr><td>LM35</td><td>GPIO 34 (ADC1)</td><td>5 V</td><td>10 mV per °C</td></tr>
+          <tr><td>ACS712 20 A</td><td>GPIO 35 (ADC1)</td><td>5 V</td><td>100 mV/A. Divide the output down to ≤ 3.3 V</td></tr>
+          <tr><td>A3144</td><td>GPIO 26</td><td>5 V</td><td>Open collector: pull up to 3.3 V, count on interrupt</td></tr>
+          <tr><td>Buzzer</td><td>GPIO 25</td><td>—</td><td>Use a transistor if it draws more than the pin allows</td></tr>
+          <tr><td>LEDs (G / Y / R)</td><td>GPIO 18 · 19 · 23</td><td>—</td><td>Series resistor on each</td></tr>
+          <tr><td>DC motor</td><td>Not driven by a pin</td><td>Own supply</td><td>ACS712 in series with the motor supply</td></tr>
+        </tbody></table></div>
+    </article>
+    <article class="panel">
+      <h3>Backend contract</h3>
+      <pre><code>GET /api/v1/readings/latest?device_id=EG-M01
+GET /api/v1/readings?device_id=EG-M01&amp;limit=600
+
+{
+  "device_id": "EG-M01",
+  "timestamp": "&lt;ISO 8601 with time zone&gt;",
+  "temperature_c": &lt;number | null&gt;,
+  "current_a": &lt;number | null&gt;,
+  "vibration_rms_g": &lt;number | null&gt;,
+  "vibration_axes_g": { "x": …, "y": …, "z": … },
+  "sw420_triggered": &lt;true | false | null&gt;,
+  "rpm": &lt;number | null&gt;,
+  "prediction": null
+}</code></pre>
+      <p class="muted small">204 or 404 shows “Waiting for sensor data”. Readings older than 5 s are not shown as current. Full details are in <code>README.md</code>.</p>
+    </article>
+  </div>
+</section>
+</main>
+
+<!-- 8 · FOOTER ---------------------------------------------------------- -->
+<footer id="footer">
+  <div><a class="brand" href="#hero"><img src="assets/favicon.svg" alt="" width="30" height="30">EDGEGUARD AI</a><p class="ftag">Intelligent Machines. Smarter Maintenance.</p><p class="muted">An Edge AI-based predictive maintenance system for industrial DC motors.</p></div>
+  <div><h3>Hardware</h3><p class="muted">ESP32 DevKit V1 · ADXL345 · SW-420 · LM35 · ACS712 20 A · A3144 · 16×2 I2C LCD · Buzzer and LEDs · DC motor</p></div>
+  <div><h3>Data notice</h3><p class="muted">Sample values are labelled DEMO DATA. Rule alerts are threshold checks, not AI predictions. This dashboard is a monitoring aid and not a safety or protection system.</p></div>
+  <p class="legal">3D scene is a procedural illustration built with Three.js <span>//////</span></p>
+</footer>
+
+<noscript><p class="noscript">EDGEGUARD AI needs JavaScript.</p></noscript>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/scene/kit.js"></script>
+<script src="js/scene/motor.js"></script>
+<script src="js/scene/factory.js"></script>
+<script src="js/scene/viewer.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
